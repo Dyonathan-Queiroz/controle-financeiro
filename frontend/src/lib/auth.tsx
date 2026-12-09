@@ -18,10 +18,16 @@ export function useMe() {
   });
 }
 
-function onAuthenticated(user: User) {
-  queryClient.clear();
+/**
+ * Troca o usuário da sessão. Não usar queryClient.clear(): ele descarta também a query ["me"]
+ * observada pelo App, e a tela só mudaria após recarregar a página.
+ */
+function setSessionUser(user: User | null) {
+  queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
   queryClient.setQueryData(["me"], user);
 }
+
+const onAuthenticated = (user: User) => setSessionUser(user);
 
 export function useAuthConfig() {
   return useQuery({
@@ -50,9 +56,6 @@ export function useRegister() {
 export function useLogout() {
   return useMutation({
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
-    onSettled: () => {
-      queryClient.clear();
-      queryClient.setQueryData(["me"], null);
-    },
+    onSettled: () => setSessionUser(null),
   });
 }
