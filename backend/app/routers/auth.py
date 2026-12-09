@@ -3,8 +3,8 @@ from sqlalchemy import select
 
 from ..config import settings
 from ..deps import COOKIE_NAME, DB, CurrentUser
-from ..models import User
-from ..schemas import AuthConfig, LoginIn, UserCreate, UserOut
+from ..models import Household, User
+from ..schemas import AuthConfig, HouseholdOut, LoginIn, UserCreate, UserOut
 from ..security import DUMMY_HASH, create_access_token, hash_password, verify_password
 from ..services import seed_defaults
 
@@ -34,10 +34,18 @@ def register(data: UserCreate, response: Response, db: DB):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "O cadastro de novos usuários está desativado")
     if db.scalar(select(User.id).where(User.username == data.username)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Este usuário já existe")
-    user = User(name=data.name.strip(), username=data.username, password_hash=hash_password(data.password))
+    household = Household(name=data.name.strip())
+    db.add(household)
+    db.flush()
+    user = User(
+        name=data.name.strip(),
+        username=data.username,
+        password_hash=hash_password(data.password),
+        household_id=household.id,
+    )
     db.add(user)
     db.flush()
-    seed_defaults(db, user.id)
+    seed_defaults(db, household.id, user.id)
     db.commit()
     _set_auth_cookie(response, user)
     return user
@@ -61,3 +69,11 @@ def logout(response: Response):
 @router.get("/me", response_model=UserOut)
 def me(user: CurrentUser):
     return user
+
+
+@router.get("/household", response_model=HouseholdOut)
+def household(user: CurrentUser, db: DB):
+    """Família do usuário logado e seus membros (conta conjunta)."""
+    h = db.get(Household, user.household_id)
+    members = db.scalars(select(User).where(User.household_id == user.household_id).order_by(User.name)).all()
+    return HouseholdOut(id=h.id, name=h.name, members=members)

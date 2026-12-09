@@ -12,19 +12,19 @@ from ..services import add_months, get_owned, month_range
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
 
-def _validate(db, user_id: int, data: TransactionBase) -> None:
-    get_owned(db, Account, data.account_id, user_id, "Conta")
+def _validate(db, household_id: int, data: TransactionBase) -> None:
+    get_owned(db, Account, data.account_id, household_id, "Conta")
     if data.type == "transferencia":
         if data.destination_account_id is None:
             raise HTTPException(422, "Informe a conta de destino da transferência")
         if data.destination_account_id == data.account_id:
             raise HTTPException(422, "A conta de destino deve ser diferente da conta de origem")
-        get_owned(db, Account, data.destination_account_id, user_id, "Conta de destino")
+        get_owned(db, Account, data.destination_account_id, household_id, "Conta de destino")
         data.category_id = None
     else:
         data.destination_account_id = None
         if data.category_id is not None:
-            cat = get_owned(db, Category, data.category_id, user_id, "Categoria")
+            cat = get_owned(db, Category, data.category_id, household_id, "Categoria")
             if cat.kind != data.type:
                 raise HTTPException(422, f"A categoria escolhida não é de {data.type}")
 
@@ -40,7 +40,7 @@ def list_transactions(
     paid: bool | None = None,
     q: str | None = Query(None, max_length=100),
 ):
-    stmt = select(Transaction).where(Transaction.user_id == user.id)
+    stmt = select(Transaction).where(Transaction.household_id == user.household_id)
     if month:
         start, end = month_range(month)
         stmt = stmt.where(Transaction.date >= start, Transaction.date < end)
@@ -61,12 +61,12 @@ def list_transactions(
 
 @router.post("", response_model=list[TransactionOut], status_code=status.HTTP_201_CREATED)
 def create_transaction(data: TransactionCreate, user: CurrentUser, db: DB):
-    _validate(db, user.id, data)
+    _validate(db, user.household_id, data)
     n = 1 if data.type == "transferencia" else data.installments
     fields = data.model_dump(exclude={"installments"})
 
     if n == 1:
-        tx = Transaction(user_id=user.id, **fields)
+        tx = Transaction(household_id=user.household_id,user_id=user.id, **fields)
         db.add(tx)
         db.commit()
         return [tx]
@@ -79,6 +79,7 @@ def create_transaction(data: TransactionCreate, user: CurrentUser, db: DB):
     created = []
     for i in range(n):
         tx = Transaction(
+            household_id=user.household_id,
             user_id=user.id,
             **{
                 **fields,
@@ -99,8 +100,8 @@ def create_transaction(data: TransactionCreate, user: CurrentUser, db: DB):
 
 @router.put("/{tx_id}", response_model=TransactionOut)
 def update_transaction(tx_id: int, data: TransactionBase, user: CurrentUser, db: DB):
-    tx = get_owned(db, Transaction, tx_id, user.id, "Lançamento")
-    _validate(db, user.id, data)
+    tx = get_owned(db, Transaction, tx_id, user.household_id, "Lançamento")
+    _validate(db, user.household_id, data)
     for k, v in data.model_dump().items():
         setattr(tx, k, v)
     db.commit()
@@ -109,7 +110,7 @@ def update_transaction(tx_id: int, data: TransactionBase, user: CurrentUser, db:
 
 @router.patch("/{tx_id}/paid", response_model=TransactionOut)
 def set_paid(tx_id: int, data: PaidIn, user: CurrentUser, db: DB):
-    tx = get_owned(db, Transaction, tx_id, user.id, "Lançamento")
+    tx = get_owned(db, Transaction, tx_id, user.household_id, "Lançamento")
     tx.paid = data.paid
     db.commit()
     return tx
@@ -117,11 +118,11 @@ def set_paid(tx_id: int, data: PaidIn, user: CurrentUser, db: DB):
 
 @router.delete("/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_transaction(tx_id: int, user: CurrentUser, db: DB, all_installments: bool = False):
-    tx = get_owned(db, Transaction, tx_id, user.id, "Lançamento")
+    tx = get_owned(db, Transaction, tx_id, user.household_id, "Lançamento")
     if all_installments and tx.installment_group:
         db.execute(
             delete(Transaction).where(
-                Transaction.user_id == user.id, Transaction.installment_group == tx.installment_group
+                Transaction.household_id == user.household_id, Transaction.installment_group == tx.installment_group
             )
         )
     else:

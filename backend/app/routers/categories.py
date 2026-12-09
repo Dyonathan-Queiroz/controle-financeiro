@@ -12,13 +12,13 @@ router = APIRouter(prefix="/categories", tags=["categories"])
 @router.get("", response_model=list[CategoryOut])
 def list_categories(user: CurrentUser, db: DB):
     return db.scalars(
-        select(Category).where(Category.user_id == user.id).order_by(Category.kind, Category.name)
+        select(Category).where(Category.household_id == user.household_id).order_by(Category.kind, Category.name)
     ).all()
 
 
 @router.post("", response_model=CategoryOut, status_code=status.HTTP_201_CREATED)
 def create_category(data: CategoryIn, user: CurrentUser, db: DB):
-    cat = Category(user_id=user.id, **data.model_dump())
+    cat = Category(household_id=user.household_id,user_id=user.id, **data.model_dump())
     db.add(cat)
     db.commit()
     return cat
@@ -26,7 +26,7 @@ def create_category(data: CategoryIn, user: CurrentUser, db: DB):
 
 @router.put("/{category_id}", response_model=CategoryOut)
 def update_category(category_id: int, data: CategoryIn, user: CurrentUser, db: DB):
-    cat = get_owned(db, Category, category_id, user.id, "Categoria")
+    cat = get_owned(db, Category, category_id, user.household_id, "Categoria")
     if data.kind != cat.kind:
         used = db.scalar(select(Transaction.id).where(Transaction.category_id == cat.id).limit(1))
         if used:
@@ -42,7 +42,7 @@ def update_category(category_id: int, data: CategoryIn, user: CurrentUser, db: D
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_category(category_id: int, user: CurrentUser, db: DB):
-    cat = get_owned(db, Category, category_id, user.id, "Categoria")
+    cat = get_owned(db, Category, category_id, user.household_id, "Categoria")
     db.execute(update(Transaction).where(Transaction.category_id == cat.id).values(category_id=None))
     db.delete(cat)
     db.commit()

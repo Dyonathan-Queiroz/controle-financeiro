@@ -4,6 +4,8 @@ import { ArrowLeftRight, Check, Circle, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import { api, invalidateFinance } from "@/lib/api";
 import { useApp } from "@/lib/app-context";
+import { useMe } from "@/lib/auth";
+import { useHousehold } from "@/lib/queries";
 import { brl, formatDate } from "@/lib/format";
 import type { Account, Category, Transaction } from "@/lib/types";
 import { Badge } from "./ui";
@@ -35,6 +37,13 @@ export function TransactionRow({
 }) {
   const { openEditTransaction } = useApp();
   const toggle = useTogglePaid();
+  const { data: me } = useMe();
+  const { data: household } = useHousehold();
+  // Em conta conjunta, mostra quem lançou quando não foi o usuário logado
+  const author =
+    household && household.members.length > 1 && tx.user_id && tx.user_id !== me?.id
+      ? household.members.find((m) => m.id === tx.user_id)?.name.split(" ")[0]
+      : undefined;
   const cat = tx.category_id ? categoryById.get(tx.category_id) : undefined;
   const acc = accountById.get(tx.account_id);
   const dest = tx.destination_account_id ? accountById.get(tx.destination_account_id) : undefined;
@@ -64,6 +73,7 @@ export function TransactionRow({
             {isTransfer
               ? `${acc?.name ?? "?"} → ${dest?.name ?? "?"}`
               : `${cat?.name ?? "Sem categoria"} · ${acc?.name ?? "?"}`}
+            {author && <span className="text-indigo-500 dark:text-indigo-400"> · por {author}</span>}
           </p>
         </div>
       </button>

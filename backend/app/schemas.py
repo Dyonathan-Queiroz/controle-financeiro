@@ -47,6 +47,12 @@ class AuthConfig(BaseModel):
     allow_registration: bool
 
 
+class HouseholdOut(BaseModel):
+    id: int
+    name: str
+    members: list[UserOut]
+
+
 # ---------- Contas ----------
 class AccountIn(BaseModel):
     name: Annotated[str, Field(min_length=1, max_length=80)]
@@ -99,6 +105,7 @@ class TransactionCreate(TransactionBase):
 
 class TransactionOut(ORM):
     id: int
+    user_id: int | None  # quem lançou
     type: str
     description: str
     amount: Money

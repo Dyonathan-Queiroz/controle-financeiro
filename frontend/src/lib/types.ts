@@ -1,4 +1,5 @@
 export type User = { id: number; name: string; username: string };
+export type Household = { id: number; name: string; members: User[] };
 
 export type AccountType =
   | "corrente"
@@ -25,6 +26,7 @@ export type TxType = "receita" | "despesa" | "transferencia";
 
 export type Transaction = {
   id: number;
+  user_id: number | null;
   type: TxType;
   description: string;
   amount: number;

@@ -4,3 +4,5 @@ dist/
 __pycache__/
 *.pyc
 .venv/
+criar-usuarios-render.ps1
+unir-conta-render.ps1

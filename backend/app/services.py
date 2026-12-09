@@ -27,10 +27,10 @@ DEFAULT_CATEGORIES = [
 ]
 
 
-def seed_defaults(db: Session, user_id: int) -> None:
+def seed_defaults(db: Session, household_id: int, user_id: int | None = None) -> None:
     for name, kind, color in DEFAULT_CATEGORIES:
-        db.add(Category(user_id=user_id, name=name, kind=kind, color=color))
-    db.add(Account(user_id=user_id, name="Carteira", type="carteira", color="#10b981"))
+        db.add(Category(household_id=household_id, user_id=user_id, name=name, kind=kind, color=color))
+    db.add(Account(household_id=household_id, user_id=user_id, name="Carteira", type="carteira", color="#10b981"))
 
 
 def month_range(month: str) -> tuple[date, date]:
@@ -48,15 +48,15 @@ def add_months(d: date, n: int) -> date:
     return date(year, mon, day)
 
 
-def account_balances(db: Session, user_id: int) -> dict[int, Decimal]:
+def account_balances(db: Session, household_id: int) -> dict[int, Decimal]:
     """Saldo de caixa: saldo inicial + lançamentos já pagos/recebidos."""
     balances: dict[int, Decimal] = defaultdict(Decimal)
     for acc_id, initial in db.execute(
-        select(Account.id, Account.initial_balance).where(Account.user_id == user_id)
+        select(Account.id, Account.initial_balance).where(Account.household_id == household_id)
     ):
         balances[acc_id] = initial
 
-    paid = (Transaction.user_id == user_id, Transaction.paid.is_(True))
+    paid = (Transaction.household_id == household_id, Transaction.paid.is_(True))
     for acc_id, tx_type, total in db.execute(
         select(Transaction.account_id, Transaction.type, func.sum(Transaction.amount))
         .where(*paid)
@@ -74,8 +74,9 @@ def account_balances(db: Session, user_id: int) -> dict[int, Decimal]:
     return balances
 
 
-def get_owned(db: Session, model, obj_id: int, user_id: int, label: str):
+def get_owned(db: Session, model, obj_id: int, household_id: int, label: str):
+    """Busca um registro garantindo que pertence à família do usuário logado."""
     obj = db.get(model, obj_id)
-    if obj is None or obj.user_id != user_id:
+    if obj is None or obj.household_id != household_id:
         raise HTTPException(404, f"{label} não encontrada")
     return obj

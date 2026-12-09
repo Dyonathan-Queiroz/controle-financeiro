@@ -34,6 +34,20 @@ orçamento mensal e patrimônio líquido (ativos − passivos).
 
 O cadastro público ("Cadastre-se") fica desativado por padrão. Para liberá-lo, defina `ALLOW_REGISTRATION=true`.
 
+### Conta conjunta (família)
+
+Usuários da mesma família veem e editam os mesmos dados: contas, categorias, lançamentos e orçamentos.
+Cada lançamento guarda quem o criou ("por Fulana" na lista).
+
+```powershell
+# criar alguém já dentro da família de outro usuário
+docker compose exec backend python -m app.manage create-user fulana --name "Fulana" --join fulano
+# juntar dois usuários que já existem (categorias iguais são unidas; dados não se perdem)
+docker compose exec backend python -m app.manage join-household fulana fulano
+# ver usuários e famílias
+docker compose exec backend python -m app.manage list-users
+```
+
 Documentação da API (Swagger): http://localhost:8080/api/docs
 
 Parar: `docker compose down` · Apagar também os dados: `docker compose down -v`

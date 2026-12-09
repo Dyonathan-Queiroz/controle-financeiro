@@ -18,7 +18,7 @@ def list_budgets(user: CurrentUser, db: DB, month: str = MONTH):
     start, end = month_range(month)
     budgets = dict(
         db.execute(
-            select(Budget.category_id, Budget.amount).where(Budget.user_id == user.id, Budget.month == start)
+            select(Budget.category_id, Budget.amount).where(Budget.household_id == user.household_id, Budget.month == start)
         ).all()
     )
     # Gasto por competência (pago ou pendente) no mês
@@ -26,7 +26,7 @@ def list_budgets(user: CurrentUser, db: DB, month: str = MONTH):
         db.execute(
             select(Transaction.category_id, func.sum(Transaction.amount))
             .where(
-                Transaction.user_id == user.id,
+                Transaction.household_id == user.household_id,
                 Transaction.type == "despesa",
                 Transaction.date >= start,
                 Transaction.date < end,
@@ -35,7 +35,7 @@ def list_budgets(user: CurrentUser, db: DB, month: str = MONTH):
         ).all()
     )
     cats = db.scalars(
-        select(Category).where(Category.user_id == user.id, Category.kind == "despesa").order_by(Category.name)
+        select(Category).where(Category.household_id == user.household_id, Category.kind == "despesa").order_by(Category.name)
     )
     return [
         BudgetRow(
@@ -51,11 +51,11 @@ def list_budgets(user: CurrentUser, db: DB, month: str = MONTH):
 
 @router.put("", status_code=status.HTTP_204_NO_CONTENT)
 def set_budget(data: BudgetIn, user: CurrentUser, db: DB):
-    get_owned(db, Category, data.category_id, user.id, "Categoria")
+    get_owned(db, Category, data.category_id, user.household_id, "Categoria")
     start, _ = month_range(data.month)
     existing = db.scalar(
         select(Budget).where(
-            Budget.user_id == user.id, Budget.category_id == data.category_id, Budget.month == start
+            Budget.household_id == user.household_id, Budget.category_id == data.category_id, Budget.month == start
         )
     )
     if data.amount == 0:
@@ -64,7 +64,7 @@ def set_budget(data: BudgetIn, user: CurrentUser, db: DB):
     elif existing:
         existing.amount = data.amount
     else:
-        db.add(Budget(user_id=user.id, category_id=data.category_id, month=start, amount=data.amount))
+        db.add(Budget(household_id=user.household_id,user_id=user.id, category_id=data.category_id, month=start, amount=data.amount))
     db.commit()
 
 
@@ -73,9 +73,9 @@ def copy_budgets(data: BudgetCopyIn, user: CurrentUser, db: DB):
     src, _ = month_range(data.from_month)
     dst, _ = month_range(data.to_month)
     already = set(
-        db.scalars(select(Budget.category_id).where(Budget.user_id == user.id, Budget.month == dst))
+        db.scalars(select(Budget.category_id).where(Budget.household_id == user.household_id, Budget.month == dst))
     )
-    for b in db.scalars(select(Budget).where(Budget.user_id == user.id, Budget.month == src)):
+    for b in db.scalars(select(Budget).where(Budget.household_id == user.household_id, Budget.month == src)):
         if b.category_id not in already:
-            db.add(Budget(user_id=user.id, category_id=b.category_id, month=dst, amount=b.amount))
+            db.add(Budget(household_id=user.household_id,user_id=user.id, category_id=b.category_id, month=dst, amount=b.amount))
     db.commit()

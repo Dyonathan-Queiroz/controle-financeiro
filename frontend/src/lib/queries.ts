@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./api";
-import type { Account, Category } from "./types";
+import type { Account, Category, Household } from "./types";
+
+/** Família (conta conjunta) do usuário logado e seus membros. */
+export const useHousehold = () =>
+  useQuery({ queryKey: ["household"], queryFn: () => api<Household>("/auth/household"), staleTime: 5 * 60_000 });
 
 export const useAccounts = () =>
   useQuery({ queryKey: ["accounts"], queryFn: () => api<Account[]>("/accounts") });

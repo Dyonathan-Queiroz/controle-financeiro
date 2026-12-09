@@ -16,7 +16,7 @@ ZERO = Decimal("0")
 @router.get("", response_model=DashboardOut)
 def summary(user: CurrentUser, db: DB, month: str = Query(..., pattern=r"^\d{4}-(0[1-9]|1[0-2])$")):
     start, end = month_range(month)
-    in_month = (Transaction.user_id == user.id, Transaction.date >= start, Transaction.date < end)
+    in_month = (Transaction.household_id == user.household_id, Transaction.date >= start, Transaction.date < end)
 
     # Receitas e despesas do mês: previsto (tudo) x realizado (pago)
     totals = {("receita", True): ZERO, ("receita", False): ZERO, ("despesa", True): ZERO, ("despesa", False): ZERO}
@@ -33,9 +33,9 @@ def summary(user: CurrentUser, db: DB, month: str = Query(..., pattern=r"^\d{4}-
     savings_rate = float((inc_real - exp_real) / inc_real * 100) if inc_real > 0 else None
 
     # Patrimônio (saldos de caixa)
-    balances = account_balances(db, user.id)
+    balances = account_balances(db, user.household_id)
     card_ids = set(
-        db.scalars(select(Account.id).where(Account.user_id == user.id, Account.type == "cartao_credito"))
+        db.scalars(select(Account.id).where(Account.household_id == user.household_id, Account.type == "cartao_credito"))
     )
     assets = sum((b for a, b in balances.items() if b > 0), ZERO)
     liabilities = -sum((b for a, b in balances.items() if b < 0), ZERO)
@@ -61,7 +61,7 @@ def summary(user: CurrentUser, db: DB, month: str = Query(..., pattern=r"^\d{4}-
     hist_rows = db.execute(
         select(month_col, Transaction.type, func.sum(Transaction.amount))
         .where(
-            Transaction.user_id == user.id,
+            Transaction.household_id == user.household_id,
             Transaction.date >= hist_start,
             Transaction.date < end,
             Transaction.type.in_(["receita", "despesa"]),
@@ -78,13 +78,13 @@ def summary(user: CurrentUser, db: DB, month: str = Query(..., pattern=r"^\d{4}-
         history.append(MonthTotals(month=key, income=h.get("receita", ZERO), expense=h.get("despesa", ZERO)))
 
     budget_total = db.scalar(
-        select(func.coalesce(func.sum(Budget.amount), 0)).where(Budget.user_id == user.id, Budget.month == start)
+        select(func.coalesce(func.sum(Budget.amount), 0)).where(Budget.household_id == user.household_id, Budget.month == start)
     )
 
     # Pendências até o fim do mês (inclui atrasadas de meses anteriores)
     pending = db.scalars(
         select(Transaction)
-        .where(Transaction.user_id == user.id, Transaction.paid.is_(False), Transaction.date < end)
+        .where(Transaction.household_id == user.household_id, Transaction.paid.is_(False), Transaction.date < end)
         .order_by(Transaction.date, Transaction.id)
         .limit(8)
     ).all()

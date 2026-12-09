@@ -20,6 +20,25 @@ from .database import Base
 MONEY = Numeric(14, 2)
 
 
+def _household_fk() -> Mapped[int]:
+    return mapped_column(ForeignKey("households.id", ondelete="CASCADE"), index=True)
+
+
+def _author_fk() -> Mapped[int | None]:
+    # Quem criou o registro. Se o usuário for removido, os dados da família continuam.
+    return mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+
+
+class Household(Base):
+    """Família / conta conjunta: todos os membros compartilham os mesmos dados financeiros."""
+
+    __tablename__ = "households"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -27,6 +46,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(100))
     username: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    household_id: Mapped[int] = mapped_column(ForeignKey("households.id", ondelete="RESTRICT"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -36,7 +56,8 @@ class Account(Base):
     __tablename__ = "accounts"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    household_id: Mapped[int] = _household_fk()
+    user_id: Mapped[int | None] = _author_fk()
     name: Mapped[str] = mapped_column(String(80))
     type: Mapped[str] = mapped_column(String(20))
     initial_balance: Mapped[Decimal] = mapped_column(MONEY, default=Decimal("0"))
@@ -51,7 +72,8 @@ class Category(Base):
     __tablename__ = "categories"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    household_id: Mapped[int] = _household_fk()
+    user_id: Mapped[int | None] = _author_fk()
     name: Mapped[str] = mapped_column(String(60))
     kind: Mapped[str] = mapped_column(String(10))  # receita | despesa
     color: Mapped[str] = mapped_column(String(7), default="#64748b")
@@ -63,7 +85,8 @@ class Transaction(Base):
     __tablename__ = "transactions"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    household_id: Mapped[int] = _household_fk()
+    user_id: Mapped[int | None] = _author_fk()
     type: Mapped[str] = mapped_column(String(15))  # receita | despesa | transferencia
     description: Mapped[str] = mapped_column(String(200))
     amount: Mapped[Decimal] = mapped_column(MONEY)
@@ -87,10 +110,14 @@ class Budget(Base):
     """Orçamento mensal (previsto) para uma categoria de despesa."""
 
     __tablename__ = "budgets"
-    __table_args__ = (UniqueConstraint("user_id", "category_id", "month"),)
+    __table_args__ = (UniqueConstraint("household_id", "category_id", "month", name="uq_budgets_household_cat_month"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    household_id: Mapped[int] = _household_fk()
+    user_id: Mapped[int | None] = _author_fk()
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"))
     month: Mapped[date] = mapped_column(Date)  # sempre o dia 1 do mês
     amount: Mapped[Decimal] = mapped_column(MONEY)
+
+
+DATA_TABLES = ("accounts", "categories", "transactions", "budgets")

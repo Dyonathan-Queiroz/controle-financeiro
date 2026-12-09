@@ -14,6 +14,7 @@ import {
 import { NavLink, Outlet } from "react-router-dom";
 import { useApp } from "@/lib/app-context";
 import { useLogout, useMe } from "@/lib/auth";
+import { useHousehold } from "@/lib/queries";
 import { useTheme } from "@/lib/theme";
 import { TransactionForm } from "./TransactionForm";
 import { Button } from "./ui";
@@ -42,6 +43,8 @@ export function Layout() {
   const logout = useLogout();
   const { dark, toggle } = useTheme();
   const { openNewTransaction } = useApp();
+  const { data: household } = useHousehold();
+  const partners = (household?.members ?? []).filter((m) => m.id !== user?.id).map((m) => m.name.split(" ")[0]);
 
   const initials = (user?.name ?? "?")
     .split(" ")
@@ -87,7 +90,9 @@ export function Layout() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{user?.name}</p>
-              <p className="truncate text-xs text-slate-500">@{user?.username}</p>
+              <p className="truncate text-xs text-slate-500">
+                {partners.length ? `Conta conjunta com ${partners.join(" e ")}` : `@${user?.username}`}
+              </p>
             </div>
           </div>
           <div className="mt-3 flex gap-1">
