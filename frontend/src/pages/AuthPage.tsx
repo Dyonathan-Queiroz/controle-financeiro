@@ -1,16 +1,18 @@
 import { Eye, EyeOff, PieChart, ShieldCheck, Target, TrendingUp } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button, Field, Input } from "@/components/ui";
-import { useLogin, useRegister } from "@/lib/auth";
+import { useAuthConfig, useLogin, useRegister } from "@/lib/auth";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const isLogin = mode === "login";
   const login = useLogin();
   const register = useRegister();
+  const { data: config } = useAuthConfig();
+  const allowRegistration = config?.allow_registration ?? false;
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,13 +27,16 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
       return;
     }
     const onError = (err: Error) => setError(err.message);
-    if (isLogin) login.mutate({ email, password }, { onError });
+    const user = username.trim().toLowerCase();
+    if (isLogin) login.mutate({ username: user, password }, { onError });
     else
       register.mutate(
-        { name, email, password },
+        { name, username: user, password },
         { onError, onSuccess: () => toast.success("Conta criada! Bem-vindo(a).") },
       );
   }
+
+  if (!isLogin && config && !allowRegistration) return <Navigate to="/login" replace />;
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
@@ -99,13 +104,21 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                 />
               </Field>
             )}
-            <Field label="E-mail">
+            <Field
+              label="Usuário"
+              hint={!isLogin ? "Letras minúsculas, números, ponto, hífen ou sublinhado" : undefined}
+            >
               <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 required
+                minLength={isLogin ? undefined : 3}
+                maxLength={50}
+                pattern={isLogin ? undefined : "[a-zA-Z0-9._\\-]{3,50}"}
               />
             </Field>
             <Field label="Senha" hint={!isLogin ? "Mínimo de 8 caracteres" : undefined}>
@@ -141,15 +154,17 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-slate-500">
-            {isLogin ? "Ainda não tem conta? " : "Já tem conta? "}
-            <Link
-              to={isLogin ? "/cadastro" : "/login"}
-              className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-            >
-              {isLogin ? "Cadastre-se" : "Entrar"}
-            </Link>
-          </p>
+          {(allowRegistration || !isLogin) && (
+            <p className="mt-6 text-center text-sm text-slate-500">
+              {isLogin ? "Ainda não tem conta? " : "Já tem conta? "}
+              <Link
+                to={isLogin ? "/cadastro" : "/login"}
+                className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+              >
+                {isLogin ? "Cadastre-se" : "Entrar"}
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     </div>

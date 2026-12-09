@@ -4,7 +4,7 @@ from sqlalchemy import select
 from ..config import settings
 from ..deps import COOKIE_NAME, DB, CurrentUser
 from ..models import User
-from ..schemas import LoginIn, UserCreate, UserOut
+from ..schemas import AuthConfig, LoginIn, UserCreate, UserOut
 from ..security import DUMMY_HASH, create_access_token, hash_password, verify_password
 from ..services import seed_defaults
 
@@ -23,12 +23,18 @@ def _set_auth_cookie(response: Response, user: User) -> None:
     )
 
 
+@router.get("/config", response_model=AuthConfig)
+def auth_config():
+    return AuthConfig(allow_registration=settings.allow_registration)
+
+
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(data: UserCreate, response: Response, db: DB):
-    email = data.email.lower()
-    if db.scalar(select(User.id).where(User.email == email)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Este e-mail já está cadastrado")
-    user = User(name=data.name.strip(), email=email, password_hash=hash_password(data.password))
+    if not settings.allow_registration:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "O cadastro de novos usuários está desativado")
+    if db.scalar(select(User.id).where(User.username == data.username)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este usuário já existe")
+    user = User(name=data.name.strip(), username=data.username, password_hash=hash_password(data.password))
     db.add(user)
     db.flush()
     seed_defaults(db, user.id)
@@ -39,10 +45,10 @@ def register(data: UserCreate, response: Response, db: DB):
 
 @router.post("/login", response_model=UserOut)
 def login(data: LoginIn, response: Response, db: DB):
-    user = db.scalar(select(User).where(User.email == data.email.lower()))
+    user = db.scalar(select(User).where(User.username == data.username))
     valid = verify_password(data.password, user.password_hash if user else DUMMY_HASH)
     if not user or not valid:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou senha inválidos")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário ou senha inválidos")
     _set_auth_cookie(response, user)
     return user
 

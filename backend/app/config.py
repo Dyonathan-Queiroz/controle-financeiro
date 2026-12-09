@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     secret_key: str
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 dias
     cookie_secure: bool = False  # True quando estiver atrás de HTTPS
+    allow_registration: bool = False  # cadastro público pela tela "Cadastre-se"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -1,4 +1,4 @@
-export type User = { id: number; name: string; email: string };
+export type User = { id: number; name: string; username: string };
 
 export type AccountType =
   | "corrente"

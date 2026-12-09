@@ -23,9 +23,17 @@ function onAuthenticated(user: User) {
   queryClient.setQueryData(["me"], user);
 }
 
+export function useAuthConfig() {
+  return useQuery({
+    queryKey: ["auth-config"],
+    queryFn: () => api<{ allow_registration: boolean }>("/auth/config"),
+    staleTime: Infinity,
+  });
+}
+
 export function useLogin() {
   return useMutation({
-    mutationFn: (data: { email: string; password: string }) =>
+    mutationFn: (data: { username: string; password: string }) =>
       api<User>("/auth/login", { method: "POST", body: data }),
     onSuccess: onAuthenticated,
   });
@@ -33,7 +41,7 @@ export function useLogin() {
 
 export function useRegister() {
   return useMutation({
-    mutationFn: (data: { name: string; email: string; password: string }) =>
+    mutationFn: (data: { name: string; username: string; password: string }) =>
       api<User>("/auth/register", { method: "POST", body: data }),
     onSuccess: onAuthenticated,
   });

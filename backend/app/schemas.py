@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, PlainSerializer
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer
 
 # Valores monetários entram como Decimal (precisão exata) e saem como número no JSON.
 Money = Annotated[Decimal, PlainSerializer(float, return_type=float)]
@@ -21,21 +21,30 @@ class ORM(BaseModel):
 
 
 # ---------- Auth ----------
+# Usuário: letras minúsculas, números, ponto, hífen ou sublinhado (3 a 50 caracteres).
+USERNAME_PATTERN = r"^[a-z0-9._-]{3,50}$"
+Username = Annotated[str, BeforeValidator(lambda v: v.strip().lower() if isinstance(v, str) else v)]
+
+
 class UserCreate(BaseModel):
     name: Annotated[str, Field(min_length=1, max_length=100)]
-    email: EmailStr
+    username: Annotated[Username, Field(pattern=USERNAME_PATTERN)]
     password: Annotated[str, Field(min_length=8, max_length=72)]
 
 
 class LoginIn(BaseModel):
-    email: EmailStr
+    username: Annotated[Username, Field(max_length=50)]
     password: Annotated[str, Field(max_length=72)]
 
 
 class UserOut(ORM):
     id: int
     name: str
-    email: str
+    username: str
+
+
+class AuthConfig(BaseModel):
+    allow_registration: bool
 
 
 # ---------- Contas ----------

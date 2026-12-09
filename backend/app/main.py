@@ -1,37 +1,18 @@
-import logging
 import os
-import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import text
 
-from . import models  # noqa: F401  (registra as tabelas)
-from .database import Base, engine
+from .db_init import init_db
 from .routers import accounts, auth, budgets, categories, dashboard, transactions
-
-log = logging.getLogger("uvicorn.error")
-
-
-def wait_for_db(retries: int = 30) -> None:
-    for attempt in range(1, retries + 1):
-        try:
-            with engine.connect() as conn:
-                conn.execute(text("SELECT 1"))
-            return
-        except Exception:  # noqa: BLE001
-            log.info("Aguardando banco de dados (%s/%s)...", attempt, retries)
-            time.sleep(1)
-    raise RuntimeError("Banco de dados indisponível")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    wait_for_db()
-    Base.metadata.create_all(bind=engine)
+    init_db()
     yield
 
 

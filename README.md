@@ -25,7 +25,14 @@ orçamento mensal e patrimônio líquido (ativos − passivos).
    ```powershell
    docker compose up -d --build
    ```
-3. Acesse **http://localhost:8080** e crie sua conta em "Cadastre-se".
+3. Crie os usuários (o login é por **nome de usuário**; a senha é pedida no terminal):
+   ```powershell
+   docker compose exec backend python -m app.manage create-user fulano --name "Fulano"
+   ```
+   O mesmo comando redefine a senha de um usuário que já existe.
+4. Acesse **http://localhost:8080** e entre com usuário e senha.
+
+O cadastro público ("Cadastre-se") fica desativado por padrão. Para liberá-lo, defina `ALLOW_REGISTRATION=true`.
 
 Documentação da API (Swagger): http://localhost:8080/api/docs
 
@@ -33,7 +40,7 @@ Parar: `docker compose down` · Apagar também os dados: `docker compose down -v
 
 ## Funcionalidades
 
-- **Login/cadastro**: cada usuário vê apenas os próprios dados. Ao se cadastrar, recebe categorias padrão e uma conta "Carteira".
+- **Login por usuário e senha**: cada usuário vê apenas os próprios dados. Todo usuário novo recebe categorias padrão e uma conta "Carteira".
 - **Visão geral**: saldo em contas; receitas, despesas e resultado do mês (realizado e previsto); taxa de poupança;
   gráfico dos últimos 6 meses; despesas por categoria; contas a pagar/receber (incluindo atrasadas); patrimônio; uso do orçamento.
 - **Lançamentos**: receita, despesa e transferência entre contas; status pago/pendente; parcelamento (gera N lançamentos
@@ -73,6 +80,13 @@ O `render.yaml` cria o serviço web e o banco e gera o `SECRET_KEY` automaticame
 2. *New → Web Service* com este repositório, runtime **Docker** (Dockerfile na raiz).
 3. Variáveis de ambiente: `DATABASE_URL` (URL do passo 1), `SECRET_KEY` (valor longo e aleatório), `COOKIE_SECURE=true`.
 4. Health check path: `/api/health`.
+
+**Criar usuários no banco do Render:** copie a *External Database URL* do banco no painel do Render e rode,
+na sua máquina (a senha é pedida no terminal):
+```powershell
+docker build -t financas .
+docker run --rm -it -e DATABASE_URL="<External Database URL>" -e SECRET_KEY=x financas python -m app.manage create-user fulano --name "Fulano"
+```
 
 > No plano gratuito do Render o serviço "dorme" sem uso (o primeiro acesso demora) e o
 > PostgreSQL gratuito expira após um período: confira os limites atuais no site do Render.
