@@ -5,8 +5,8 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import delete, or_, select
 
 from ..deps import DB, CurrentUser
-from ..models import Account, Category, Transaction
-from ..schemas import PaidIn, TransactionBase, TransactionCreate, TransactionOut, TxType
+from ..models import Account, Category, RecurringItem, Transaction
+from ..schemas import BatchIn, PaidIn, TransactionBase, TransactionCreate, TransactionOut, TxType
 from ..services import add_months, get_owned, month_range
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -92,6 +92,21 @@ def create_transaction(data: TransactionCreate, user: CurrentUser, db: DB):
             installment_number=i + 1,
             installment_total=n,
         )
+        db.add(tx)
+        created.append(tx)
+    db.commit()
+    return created
+
+
+@router.post("/batch", response_model=list[TransactionOut], status_code=status.HTTP_201_CREATED)
+def create_batch(data: BatchIn, user: CurrentUser, db: DB):
+    """Lança vários itens de uma vez (Planejamento). Tudo ou nada: se um item for inválido, nenhum é criado."""
+    created = []
+    for item in data.items:
+        _validate(db, user.household_id, item)
+        if item.recurring_id is not None:
+            get_owned(db, RecurringItem, item.recurring_id, user.household_id, "Despesa fixa")
+        tx = Transaction(household_id=user.household_id, user_id=user.id, **item.model_dump())
         db.add(tx)
         created.append(tx)
     db.commit()

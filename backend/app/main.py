@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .db_init import init_db
-from .routers import accounts, auth, budgets, categories, dashboard, transactions
+from .routers import accounts, auth, budgets, categories, dashboard, recurring, transactions
 
 
 @asynccontextmanager
@@ -24,7 +24,7 @@ app = FastAPI(
     redoc_url=None,
 )
 
-for r in (auth, accounts, categories, transactions, budgets, dashboard):
+for r in (auth, accounts, categories, transactions, budgets, dashboard, recurring):
     app.include_router(r.router, prefix="/api")
 
 

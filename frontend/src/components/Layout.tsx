@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import {
   ArrowLeftRight,
+  CalendarPlus,
   LayoutDashboard,
   LogOut,
   Moon,
@@ -20,11 +21,12 @@ import { TransactionForm } from "./TransactionForm";
 import { Button } from "./ui";
 
 const NAV = [
-  { to: "/", label: "Visão geral", icon: LayoutDashboard, end: true },
-  { to: "/lancamentos", label: "Lançamentos", icon: ArrowLeftRight },
-  { to: "/contas", label: "Contas", icon: Wallet },
-  { to: "/orcamentos", label: "Orçamentos", icon: Target },
-  { to: "/categorias", label: "Categorias", icon: Tags },
+  { to: "/", label: "Visão geral", short: "Visão", icon: LayoutDashboard, end: true },
+  { to: "/lancamentos", label: "Lançamentos", short: "Lançam.", icon: ArrowLeftRight },
+  { to: "/planejamento", label: "Planejamento", short: "Planejar", icon: CalendarPlus },
+  { to: "/contas", label: "Contas", short: "Contas", icon: Wallet },
+  { to: "/orcamentos", label: "Orçamentos", short: "Orçam.", icon: Target },
+  { to: "/categorias", label: "Categorias", short: "Categ.", icon: Tags },
 ];
 
 function Logo() {
@@ -125,21 +127,21 @@ export function Layout() {
       </main>
 
       {/* Navegação inferior (mobile) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 lg:hidden">
-        {NAV.map(({ to, label, icon: Icon, end }) => (
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 lg:hidden">
+        {NAV.map(({ to, short, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             className={({ isActive }) =>
               clsx(
-                "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium",
+                "flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium",
                 isActive ? "text-indigo-600 dark:text-indigo-400" : "text-slate-500",
               )
             }
           >
             <Icon className="h-5 w-5" />
-            {label.split(" ")[0]}
+            {short}
           </NavLink>
         ))}
       </nav>

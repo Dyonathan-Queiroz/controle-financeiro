@@ -36,6 +36,7 @@ export type Transaction = {
   destination_account_id: number | null;
   category_id: number | null;
   notes: string | null;
+  recurring_id?: number | null;
   installment_group: string | null;
   installment_number: number | null;
   installment_total: number | null;
@@ -52,6 +53,17 @@ export type TransactionInput = {
   category_id: number | null;
   notes: string | null;
   installments?: number;
+};
+
+export type RecurringItem = {
+  id: number;
+  type: CategoryKind;
+  description: string;
+  amount: number;
+  day: number;
+  account_id: number;
+  category_id: number | null;
+  active: boolean;
 };
 
 export type BudgetRow = {

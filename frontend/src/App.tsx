@@ -9,6 +9,7 @@ import { AuthPage } from "@/pages/AuthPage";
 import { Budgets } from "@/pages/Budgets";
 import { Categories } from "@/pages/Categories";
 import { Dashboard } from "@/pages/Dashboard";
+import { Planning } from "@/pages/Planning";
 import { Transactions } from "@/pages/Transactions";
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />
               <Route path="lancamentos" element={<Transactions />} />
+              <Route path="planejamento" element={<Planning />} />
               <Route path="contas" element={<Accounts />} />
               <Route path="orcamentos" element={<Budgets />} />
               <Route path="categorias" element={<Categories />} />

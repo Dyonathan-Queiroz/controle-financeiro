@@ -102,5 +102,13 @@ def _migrate_households() -> None:
 def init_db() -> None:
     wait_for_db()
     _migrate_email_to_username()
-    Base.metadata.create_all(bind=engine)  # cria tabelas novas (ex.: households)
+    Base.metadata.create_all(bind=engine)  # cria tabelas novas (ex.: households, recurring_items)
     _migrate_households()
+    with engine.begin() as conn:  # coluna adicionada com o Planejamento
+        conn.execute(
+            text(
+                "ALTER TABLE transactions ADD COLUMN IF NOT EXISTS recurring_id INTEGER "
+                "REFERENCES recurring_items(id) ON DELETE SET NULL"
+            )
+        )
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_transactions_recurring_id ON transactions (recurring_id)"))

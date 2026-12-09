@@ -59,6 +59,9 @@ Parar: `docker compose down` · Apagar também os dados: `docker compose down -v
   gráfico dos últimos 6 meses; despesas por categoria; contas a pagar/receber (incluindo atrasadas); patrimônio; uso do orçamento.
 - **Lançamentos**: receita, despesa e transferência entre contas; status pago/pendente; parcelamento (gera N lançamentos
   mensais, com as parcelas futuras pendentes); filtros e busca; edição e exclusão (uma parcela ou todas).
+- **Planejamento**: cadastro de despesas e receitas fixas (valor, dia do vencimento, categoria, conta) e lançamento
+  em lote para o mês seguinte ou vários meses à frente, com valores editáveis, itens avulsos e proteção contra lançar
+  a mesma fixa duas vezes no mês. Tudo entra como pendente.
 - **Contas**: corrente, poupança, carteira, investimento, cartão de crédito. Saldo = saldo inicial + lançamentos efetivados. Contas podem ser arquivadas.
 - **Orçamentos**: limite mensal por categoria de despesa, com barra de progresso e cópia do mês anterior.
 - **Categorias**: plano de contas de receitas e despesas, com cores.

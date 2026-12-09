@@ -79,6 +79,24 @@ class Category(Base):
     color: Mapped[str] = mapped_column(String(7), default="#64748b")
 
 
+class RecurringItem(Base):
+    """Despesa/receita fixa (modelo) usada no Planejamento para lançar os meses seguintes."""
+
+    __tablename__ = "recurring_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    household_id: Mapped[int] = _household_fk()
+    user_id: Mapped[int | None] = _author_fk()
+    type: Mapped[str] = mapped_column(String(10))  # receita | despesa
+    description: Mapped[str] = mapped_column(String(200))
+    amount: Mapped[Decimal] = mapped_column(MONEY)
+    day: Mapped[int] = mapped_column(Integer)  # dia do vencimento (1-31; ajustado ao fim do mês)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="RESTRICT"))
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Transaction(Base):
     """Lançamento. `date` é a data de competência; `paid` indica se já afetou o caixa."""
 
@@ -100,6 +118,9 @@ class Transaction(Base):
         ForeignKey("categories.id", ondelete="SET NULL"), nullable=True, index=True
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recurring_id: Mapped[int | None] = mapped_column(
+        ForeignKey("recurring_items.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     installment_group: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     installment_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     installment_total: Mapped[int | None] = mapped_column(Integer, nullable=True)

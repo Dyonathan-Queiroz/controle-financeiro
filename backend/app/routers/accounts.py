@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import or_, select
 
 from ..deps import DB, CurrentUser
-from ..models import Account, Transaction
+from ..models import Account, RecurringItem, Transaction
 from ..schemas import AccountIn, AccountOut
 from ..services import account_balances, get_owned
 
@@ -53,6 +53,11 @@ def delete_account(account_id: int, user: CurrentUser, db: DB):
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "Esta conta possui lançamentos. Arquive-a em vez de excluir.",
+        )
+    if db.scalar(select(RecurringItem.id).where(RecurringItem.account_id == acc.id).limit(1)):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Esta conta é usada em despesas fixas do Planejamento. Troque a conta delas antes de excluir.",
         )
     db.delete(acc)
     db.commit()

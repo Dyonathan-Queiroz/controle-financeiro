@@ -115,6 +115,7 @@ class TransactionOut(ORM):
     destination_account_id: int | None
     category_id: int | None
     notes: str | None
+    recurring_id: int | None = None
     installment_group: str | None
     installment_number: int | None
     installment_total: int | None
@@ -122,6 +123,36 @@ class TransactionOut(ORM):
 
 class PaidIn(BaseModel):
     paid: bool
+
+
+class BatchItem(TransactionBase):
+    recurring_id: int | None = None
+
+
+class BatchIn(BaseModel):
+    items: Annotated[list[BatchItem], Field(min_length=1, max_length=500)]
+
+
+# ---------- Planejamento (despesas/receitas fixas) ----------
+class RecurringIn(BaseModel):
+    type: CategoryKind
+    description: Annotated[str, Field(min_length=1, max_length=200)]
+    amount: PositiveMoney
+    day: Annotated[int, Field(ge=1, le=31)]
+    account_id: int
+    category_id: int | None = None
+    active: bool = True
+
+
+class RecurringOut(ORM):
+    id: int
+    type: str
+    description: str
+    amount: Money
+    day: int
+    account_id: int
+    category_id: int | None
+    active: bool
 
 
 # ---------- Orçamentos ----------
