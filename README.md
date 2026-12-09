@@ -60,6 +60,23 @@ cd backend; pip install -r requirements.txt; uvicorn app.main:app --reload
 cd frontend; npm install; npm run dev
 ```
 
+## Deploy no Render
+
+O `Dockerfile` da raiz gera uma imagem única: o FastAPI serve a API e o frontend já compilado.
+O banco é o PostgreSQL gerenciado do Render.
+
+**Opção 1 — Blueprint (recomendado):** no Render, *New → Blueprint*, escolha este repositório.
+O `render.yaml` cria o serviço web e o banco e gera o `SECRET_KEY` automaticamente.
+
+**Opção 2 — manual:**
+1. *New → PostgreSQL* e copie a *Internal Database URL*.
+2. *New → Web Service* com este repositório, runtime **Docker** (Dockerfile na raiz).
+3. Variáveis de ambiente: `DATABASE_URL` (URL do passo 1), `SECRET_KEY` (valor longo e aleatório), `COOKIE_SECURE=true`.
+4. Health check path: `/api/health`.
+
+> No plano gratuito do Render o serviço "dorme" sem uso (o primeiro acesso demora) e o
+> PostgreSQL gratuito expira após um período: confira os limites atuais no site do Render.
+
 ## Produção
 
 - Coloque o app atrás de HTTPS (ex.: Caddy, Traefik ou Nginx com Let's Encrypt) e defina `COOKIE_SECURE=true`.

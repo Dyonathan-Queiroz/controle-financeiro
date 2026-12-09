@@ -1,0 +1,24 @@
+# Blueprint do Render: cria o serviço web (Docker) e o banco PostgreSQL.
+# No painel do Render: New > Blueprint > selecione este repositório.
+services:
+  - type: web
+    name: controle-financeiro
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: controle-financeiro-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+
+databases:
+  - name: controle-financeiro-db
+    plan: free
+    databaseName: financas
+    user: financas
